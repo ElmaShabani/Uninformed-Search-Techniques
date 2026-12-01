@@ -10,7 +10,9 @@ Nga rrënja e projektit:
 python3 detyra_2/blocked_queens.py
 python3 detyra_2/seating_sat.py --output /tmp/seating.cnf
 python3 detyra_2/killer_sudoku.py
+python3 detyra_2/torso.py
 ```
+
 ## 1. Blocked N‑Queens me A*
 
 Duhet të vendosim nga një mbretëreshë në secilin rresht të tabelës $N \times N$, pa përdorur qelizat e bllokuara dhe pa ndarë një kolonë ose diagonale. Programi lexon faktet `num(i).` dhe `block(r,c).` me indekse prej 1 dhe jep faktet `queen(r,c).`. [Përshkrimi dhe instanca e KU Leuven](https://dtai.cs.kuleuven.be/events/ASP-competition/Benchmarks/BlockedQueens.shtml)
@@ -107,3 +109,36 @@ Instanca origjinale `data/killer.json` ka 26 kafaze, me koordinata që fillojnë
 ```bash
 python3 detyra_2/killer_sudoku.py kafazet.json
 ```
+
+## 4. Torso Decompositions me kërkim lokal
+
+Një kandidat për ESA përbëhet nga një permutim $p$ i kulmeve dhe një prag $t\in\{0,\ldots,n-1\}$. Kulmet eliminohen sipas $p$. Kur eliminohet një kulm, fqinjët e tij ende të pranishëm lidhen në çift. Torso përmban $n-t$ kulmet e fundit dhe gjerësia është maksimumi i shkallëve të regjistruara nga pozicioni $t$ e tutje. Minimizohen njëkohësisht $t$ dhe gjerësia. Nëse ndonjë hap i gjithë permutimit e kalon gjerësinë 500, vlerësuesi përdor 501. [Specifikimi i ESA-s](https://github.com/esa/SpOC3/tree/main/Challenge%201%20Torso%20Decompositions) · [Vlerësuesi zyrtar](https://api.optimize.esa.int/media/problems/spoc-3-torso-decompositions-small-graph-1711380312223.py)
+
+- **Fillimi.** Ndërtohet një renditje duke eliminuar në çdo hap kulmin me shkallën aktuale më të vogël.
+- **Fqinjët.** Këmbehen dy kulme deri në 16 pozicione larg ose zhvendoset kulmi i dytë në pozicionin e të parit.
+- **Hill climbing me rinisje.** Pranon fqinjët me hipervëllim të barabartë ose më të lartë. Periodikisht rinis me një renditje greedy që thyen barazimet rastësisht.
+- **Simulated annealing me rinisje.** Përveç përmirësimeve, mund të pranojë një humbje `Δ` të hipervëllimit me probabilitet `exp(−Δ/T)`. Temperatura $T$ ulet gjeometrikisht dhe rivendoset në rinisje.
+- **Fronti Pareto.** Një kalim mbrapsht mbi shkallët e eliminimit llogarit gjerësinë për të gjitha pragjet. Arkivi ruan pikat jodominuese nga të gjithë kandidatët e vlerësuar. Hipervëllimi mat sipërfaqen e dominuar me pikën referente $(n,n)$, ku vlera më e lartë është më e mirë. Për eksport, pika me kontributin më të vogël hiqet në mënyrë iterative derisa mbeten deri në 20 pika.
+
+Komanda pa argumente përdor grafikun ilustrues të specifikimit. Për benchmark-et zyrtare, grafet lexohen nga lista e brinjëve të ESA-s. Shembulli vijues klonon versionin mbi të cilin u matën rezultatet:
+
+```bash
+git clone https://github.com/esa/SpOC3.git /tmp/SpOC3
+git -C /tmp/SpOC3 checkout b45d23bb1950212510fde3d7b6159e9f9f6fbad4
+data="/tmp/SpOC3/Challenge 1 Torso Decompositions/data"
+python3 detyra_2/torso.py "$data/easy.gr" --problem small-graph --output /tmp/small.json
+python3 detyra_2/torso.py "$data/medium.gr" --problem medium-graph --output /tmp/medium.json
+python3 detyra_2/torso.py "$data/hard.gr" --problem large-graph --output /tmp/large.json
+```
+
+### Rezultatet e benchmark-ut
+
+U përdorën 240 kandidatë për metodë dhe fara 42. Kolonat e metodave japin hipervëllimin e arkivit të plotë. Dy kolonat me kufirin 20 pika krahasojnë bazën me eksportin e përbashkët në të njëjtin buxhet.
+
+| Grafi | Kulme | Baza (≤20 pika) | Hill climbing | Simulated annealing | Eksporti (≤20 pika) | Gjerësia për gjithë grafin |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Easy](results/small-graph.json) | 1 357 | 1 814 518 | 1 814 524 | 1 814 524 | 1 814 523 | 20 |
+| [Medium](results/medium-graph.json) | 1 399 | 1 597 238 | 1 610 432 | 1 610 432 | 1 608 544 | 275 |
+| [Hard](results/large-graph.json) | 2 426 | 4 793 046 | 4 799 661 | 4 799 661 | 4 793 073 | 499 |
+
+Të dyja metodat arritën të njëjtin hipervëllim në secilin graf me këtë konfigurim. Secili JSON përmban 20 vektorë të vlefshëm në formatin e ESA-s. Frontet e ruajtura janë përafrime nga kërkimi lokal dhe optimaliteti global mbetet i paprovuar.
