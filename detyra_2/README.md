@@ -8,6 +8,7 @@ Nga rrënja e projektit:
 
 ```bash
 python3 detyra_2/blocked_queens.py
+python3 detyra_2/seating_sat.py --output /tmp/seating.cnf
 ```
 ## 1. Blocked N‑Queens me A*
 
@@ -40,4 +41,42 @@ Tabela numëron gjendjet e zgjeruara, pa numëruar qëllimin. `matching` zgjeron
 
 ```bash
 python3 detyra_2/blocked_queens.py instanca.lp --heuristic matching
+```
+
+## 2. Formula SAT për 100 mysafirët
+
+Le të jenë $I=\{1,\ldots,100\}$ mysafirët, $T=\{1,\ldots,10\}$ tavolinat dhe $F,M$ dy grupet e gjinisë të dhëna në hyrje. $x_{it}$ është e vërtetë kur mysafiri $i$ ulet në tavolinën $t$. Le të jenë $A$ çiftet që kërkojnë tavolina të ndryshme dhe $B$ çiftet që kërkojnë të njëjtën tavolinë. Formula është konjunksioni i klauzolave të mëposhtme dhe i enkodimeve CNF të kufijve të kardinalitetit.
+
+| Kufizimi | Formula |
+| --- | --- |
+| Së paku një tavolinë për $i$ | $\bigvee_{t\in T} x_{it}$ për çdo $i$ |
+| Së shumti një tavolinë për $i$ | $\neg x_{it}\lor \neg x_{iu}$ për çdo $i$ dhe $t<u$ |
+| Kapaciteti i tavolinës | $\sum_{i\in I} x_{it}\le10$ për çdo $t$ |
+| Çiftet e ndara | $\neg x_{it}\lor \neg x_{jt}$ për çdo $(i,j)\in A$ dhe çdo $t$ |
+| Çiftet bashkë | $(\neg x_{it}\lor x_{jt})\land(x_{it}\lor \neg x_{jt})$ për çdo $(i,j)\in B$ dhe çdo $t$ |
+| Ekuilibri gjinor | $\sum_{i\in F}x_{it}\le 6$ dhe $\sum_{i\in M}x_{it}\le 6$ për çdo $t$ |
+
+Të 100 mysafirët ulen dhe kapaciteti total është 100, ndaj kufijtë e sipërm detyrojnë që çdo tavolinë të ketë saktësisht 10 veta. Nëse $f$ është numri i grave në një tavolinë, diferenca është $|f-(10-f)|=|2f-10|$. Me numra të plotë, kushti $|2f-10|\le3$ jep $f\in\{4,5,6\}$. Kjo është ekuivalente me kufirin 6 për secilën gjini.
+
+### Shndërrimi në CNF
+
+Për çdo kufi $\operatorname{AtMost}(k,z_1,\ldots,z_m)$, përdoren variablat ndihmëse $S_{i,j}$, të cilat tregojnë se të paktën $j$ nga $z_1,\ldots,z_i$ janë të vërteta. Mjafton $j\le k+1$. Vendosim $S_{i,0}=\top$, $S_{i,j}=\bot$ për $j>i$, dhe përdorim:
+
+```text
+S[i,j]  ↔  S[i−1,j] ∨ (S[i−1,j−1] ∧ z[i])
+¬S[m,k+1]
+```
+
+Nëse $y=S_{i,j}$, $a=S_{i-1,j}$, $b=S_{i-1,j-1}$ dhe $z=z_i$, ekuivalenca jep katër klauzola. Konstantet thjeshtohen gjatë gjenerimit:
+
+```text
+(¬a ∨ y) ∧ (¬b ∨ ¬z ∨ y) ∧ (¬y ∨ a ∨ b) ∧ (¬y ∨ a ∨ z)
+```
+
+Ekuivalencat detyrojnë çdo numërues të përfaqësojë pikërisht numrin e zgjedhjeve deri në prag. Çdo ulje e vlefshme zgjerohet me vlerat e numëruesve në një model SAT, dhe projeksioni i çdo modeli SAT te variablat $x$ jep një ulje të vlefshme. Numëruesi ka $O(m(k+1))$ variabla dhe klauzola.
+
+Skedari `data/seating.json` përmban lista demonstrimi dhe një vendosje shembull. Gjeneratori verifikon dëshminë kundrejt të gjitha **70 630 klauzolave** të instancës me **18 030 variabla**, përfshirë 1 000 variablat e uljes. Për lista të tjera, fusha `witness` është opsionale dhe skedari DIMACS mund t’i jepet një zgjidhësi SAT.
+
+```bash
+python3 detyra_2/seating_sat.py --instance mysafiret.json --output /tmp/mysafiret.cnf
 ```
