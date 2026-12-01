@@ -9,6 +9,7 @@ Nga rrënja e projektit:
 ```bash
 python3 detyra_2/blocked_queens.py
 python3 detyra_2/seating_sat.py --output /tmp/seating.cnf
+python3 detyra_2/killer_sudoku.py
 ```
 ## 1. Blocked N‑Queens me A*
 
@@ -79,4 +80,30 @@ Skedari `data/seating.json` përmban lista demonstrimi dhe një vendosje shembul
 
 ```bash
 python3 detyra_2/seating_sat.py --instance mysafiret.json --output /tmp/mysafiret.cnf
+```
+
+## 3. Killer Sudoku me CSP
+
+Modeli ka 81 variabla $X_{r,c}\in\{1,\ldots,9\}$. Vendoset `AllDifferent` për secilin rresht, kolonë dhe bllok 3×3. Për çdo kafaz $K$ vendoset `AllDifferent` për qelizat e tij dhe $\sum_{(r,c)\in K}X_{r,c}=S_K$. [Rregullat e Killer Sudoku](https://sudoku.com/killer)
+
+Për secilin kafaz, programi gjeneron tuplat e renditura me shifra të ndryshme që japin shumën e kërkuar. Gjatë propagimit, një kandidat mbetet në domain vetëm nëse mbështetet nga një tuplë që përputhet me të gjitha domain-et e kafazit. Rreshtat, kolonat dhe blloqet përjashtojnë shifrat tashmë të caktuara dhe caktojnë një shifër kur ajo mund të shfaqet vetëm në një qelizë të njësisë. Kur propagimi ndalet, MRV zgjedh qelizën me më pak kandidatë dhe zgjidhësi degëzon me backtracking. Për të kontrolluar unicitetin, kërkimi vazhdon deri në shterimin e pemës ose deri te zgjidhja e dytë.
+
+Instanca origjinale `data/killer.json` ka 26 kafaze, me koordinata që fillojnë prej 1. Kërkimi vizitoi 1 967 nyje dhe gjeti një zgjidhje unike.
+
+```text
+6 3 4 | 9 1 5 | 8 7 2
+9 1 5 | 8 7 2 | 6 3 4
+8 7 2 | 6 3 4 | 9 1 5
+------+-------+------
+3 4 9 | 1 5 8 | 7 2 6
+1 5 8 | 7 2 6 | 3 4 9
+7 2 6 | 3 4 9 | 1 5 8
+------+-------+------
+4 9 1 | 5 8 7 | 2 6 3
+5 8 7 | 2 6 3 | 4 9 1
+2 6 3 | 4 9 1 | 5 8 7
+```
+
+```bash
+python3 detyra_2/killer_sudoku.py kafazet.json
 ```
