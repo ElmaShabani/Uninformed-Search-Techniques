@@ -1,6 +1,6 @@
-# Detyra 3 – MiniMax për shah
+# Detyra 3 – MiniMax dhe Alpha-Beta për shah
 
-Pozicioni i detyrës përdoret me të bardhën ose me të zezën në radhë. Biblioteka Python Chess lexon FEN-in, gjeneron lëvizjet e ligjshme dhe zbulon përfundimin e lojës. Projekti implementon MiniMax dhe funksionin e vlerësimit. [Dokumentacioni i Python Chess](https://python-chess.readthedocs.io/en/latest/core.html)
+Pozicioni i detyrës përdoret me të bardhën ose me të zezën në radhë. Biblioteka Python Chess lexon FEN-in, gjeneron lëvizjet e ligjshme dhe zbulon përfundimin e lojës. Projekti implementon MiniMax, Alpha-Beta Pruning dhe funksionin e vlerësimit. [Dokumentacioni i Python Chess](https://python-chess.readthedocs.io/en/latest/core.html)
 
 Dorëzimi më 24.12.2026.
 
@@ -19,14 +19,16 @@ Nga rrënja e depos, me Python 3.10 ose më të ri.
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r detyra_3/requirements.txt
-python detyra_3/chess_search.py --depth 2 --side both
+python detyra_3/chess_search.py --depth 4 --side both --algorithm both
 ```
 
-`--side` pranon edhe `white` dhe `black` për ta analizuar njërin skenar veçmas. Një njësi thellësie është një lëvizje nga një lojtar.
+`--side` pranon edhe `white` dhe `black` për ta analizuar njërin skenar veçmas. `--algorithm` pranon `minimax`, `alpha-beta` ose `both`. Një njësi thellësie është një lëvizje nga një lojtar.
 
 ## Kërkimi dhe vlerësimi
 
 E bardha maksimizon rezultatin dhe e zeza e minimizon. MiniMax provon çdo lëvizje të ligjshme deri në kufirin e thellësisë ose deri në përfundimin e lojës. Kur dy lëvizje kanë të njëjtën vlerë, zgjedh të parën sipas rendit të gjenerimit.
+
+Alpha-Beta përdor të njëjtin kërkim me dy kufij. `α` është kufiri i poshtëm i arritur për lojtarin që maksimizon, ndërsa `β` është kufiri i sipërm për lojtarin që minimizon. Kur `α ≥ β`, degët e mbetura në atë nyje s’mund ta përmirësojnë zgjedhjen që është tashmë në dispozicion dhe kërkimi i anashkalon.
 
 - Materiali vlerësohet në centipawn. Ushtari vlen 100, kali 320, oficeri 330, torra 500 dhe mbretëresha 900.
 - Pozicioni i figurave vlerësohet sipas afërsisë me qendrën. Ushtarët marrin edhe bonus për përparimin.

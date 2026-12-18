@@ -1,7 +1,8 @@
-"""Analyze the assignment's endgame with depth-limited MiniMax."""
+"""Analyze the assignment's endgame with MiniMax and Alpha-Beta Pruning."""
 
 import argparse
 from dataclasses import dataclass
+from math import inf
 from time import perf_counter
 
 import chess
@@ -80,12 +81,23 @@ def terminal_score(board: chess.Board, ply: int) -> int | None:
 
 def minimax(board: chess.Board, depth: int) -> SearchResult:
     """Choose the best move under the evaluation at the given ply depth."""
+    return search(board, depth, prune=False)
+
+
+def alpha_beta(board: chess.Board, depth: int) -> SearchResult:
+    """Compute the MiniMax result while pruning branches behind a bound."""
+    return search(board, depth, prune=True)
+
+
+def search(board: chess.Board, depth: int, *, prune: bool) -> SearchResult:
     if depth < 0:
         raise ValueError("Search depth cannot be negative")
 
     nodes = 0
 
-    def visit(remaining: int, ply: int) -> tuple[int, tuple[chess.Move, ...]]:
+    def visit(
+        remaining: int, ply: int, alpha: float, beta: float
+    ) -> tuple[int, tuple[chess.Move, ...]]:
         nonlocal nodes
         nodes += 1
         terminal = terminal_score(board, ply)
@@ -100,19 +112,27 @@ def minimax(board: chess.Board, depth: int) -> SearchResult:
         for move in board.legal_moves:
             board.push(move)
             try:
-                score, reply = visit(remaining - 1, ply + 1)
+                score, reply = visit(remaining - 1, ply + 1, alpha, beta)
             finally:
                 board.pop()
             if best_score is None or (score > best_score if maximizing else score < best_score):
                 best_score = score
                 best_line = (move, *reply)
 
+            if prune:
+                if maximizing:
+                    alpha = max(alpha, score)
+                else:
+                    beta = min(beta, score)
+                if alpha >= beta:
+                    break
+
         # A position without legal moves is detected by terminal_score().
         assert best_score is not None
         return best_score, best_line
 
     start = perf_counter()
-    score, variation = visit(depth, 0)
+    score, variation = visit(depth, 0, -inf, inf)
     elapsed_ms = (perf_counter() - start) * 1000
     return SearchResult(score, variation, nodes, elapsed_ms)
 
@@ -120,22 +140,30 @@ def minimax(board: chess.Board, depth: int) -> SearchResult:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--side", choices=("white", "black", "both"), default="both")
+    parser.add_argument("--algorithm", choices=("minimax", "alpha-beta", "both"), default="both")
     parser.add_argument("--depth", type=int, default=2, help="Search depth in individual moves")
     args = parser.parse_args()
     if args.depth < 1:
         parser.error("--depth must be at least 1")
 
     sides = ("white", "black") if args.side == "both" else (args.side,)
+    algorithms = (
+        ("minimax", "MiniMax", minimax),
+        ("alpha-beta", "Alpha-Beta", alpha_beta),
+    )
     for side in sides:
         board = endgame(chess.WHITE if side == "white" else chess.BLACK)
-        result = minimax(board, args.depth)
-        print(f"MiniMax | {side.title()} to move | depth {args.depth}")
-        print(f"  FEN: {board.fen()}")
-        print(f"  Best Move: {board.san(result.best_move) if result.best_move else '-'}")
-        print(f"  Nodes Explored: {result.nodes_explored}")
-        print(f"  Execution Time: {result.elapsed_ms:.3f} ms")
-        print(f"  Principal Variation: {board.variation_san(result.variation) or '-'}")
-        print(f"  Evaluation Score: {result.score:+d} cp (White perspective)")
+        print(f"{side.title()} to move | FEN: {board.fen()}")
+        for key, name, run in algorithms:
+            if args.algorithm not in ("both", key):
+                continue
+            result = run(board, args.depth)
+            print(f"{name} | depth {args.depth}")
+            print(f"  Best Move: {board.san(result.best_move) if result.best_move else '-'}")
+            print(f"  Nodes Explored: {result.nodes_explored}")
+            print(f"  Execution Time: {result.elapsed_ms:.3f} ms")
+            print(f"  Principal Variation: {board.variation_san(result.variation) or '-'}")
+            print(f"  Evaluation Score: {result.score:+d} cp (White perspective)")
 
 
 if __name__ == "__main__":
